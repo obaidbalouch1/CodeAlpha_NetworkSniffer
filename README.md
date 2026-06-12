@@ -156,7 +156,7 @@ psutil>=5.9.0
 
 ## 📄 License
 
-MIT License — free to use, modify, and distribute.
+ free to use, modify, and distribute.
 
 ---
 
