@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Network Sniffer</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<header>
+  <div class="header-left">
+    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="2" y1="12" x2="22" y2="12"/>
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+    </svg>
+    <div>
+      <h1>Network Sniffer</h1>
+      <span class="subtitle">Packet Analyzer</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="status-badge" class="badge badge-idle">● Idle</span>
+    <span id="packet-counter">0 packets</span>
+  </div>
+</header>
+
+<!-- ═══════════════════ CONTROL BAR ═══════════════════ -->
+<section class="controls">
+  <div class="control-group">
+    <label>Interface</label>
+    <select id="iface-select">
+      <option value="">Loading interfaces…</option>
+    </select>
+  </div>
+
+  <div class="control-group">
+    <label>Filter</label>
+    <select id="filter-select">
+      <option value="">All Packets</option>
+      <option value="tcp">TCP</option>
+      <option value="udp">UDP</option>
+      <option value="icmp">ICMP</option>
+      <option value="arp">ARP</option>
+      <option value="udp port 53">DNS</option>
+    </select>
+  </div>
+
+  <div class="control-group control-group--buttons">
+    <button id="btn-start" class="btn btn-start" onclick="startCapture()">▶ Start</button>
+    <button id="btn-stop"  class="btn btn-stop"  onclick="stopCapture()" disabled>■ Stop</button>
+    <button class="btn btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="btn btn-clear"  onclick="clearTable()">✕ Clear</button>
+  </div>
+</section>
+
+<!-- ═══════════════════ STATS CARDS ═══════════════════ -->
+<section class="stats-bar">
+  <div class="stat-card">
+    <span class="stat-value" id="s-total">0</span>
+    <span class="stat-label">Total Packets</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-value" id="s-bytes">0 B</span>
+    <span class="stat-label">Total Bytes</span>
+  </div>
+  <div class="stat-card stat-tcp">
+    <span class="stat-value" id="s-tcp">0</span>
+    <span class="stat-label">TCP</span>
+  </div>
+  <div class="stat-card stat-udp">
+    <span class="stat-value" id="s-udp">0</span>
+    <span class="stat-label">UDP</span>
+  </div>
+  <div class="stat-card stat-icmp">
+    <span class="stat-value" id="s-icmp">0</span>
+    <span class="stat-label">ICMP</span>
+  </div>
+  <div class="stat-card stat-dns">
+    <span class="stat-value" id="s-dns">0</span>
+    <span class="stat-label">DNS</span>
+  </div>
+  <div class="stat-card stat-arp">
+    <span class="stat-value" id="s-arp">0</span>
+    <span class="stat-label">ARP</span>
+  </div>
+  <div class="stat-card stat-other">
+    <span class="stat-value" id="s-other">0</span>
+    <span class="stat-label">Other</span>
+  </div>
+</section>
+
+<!-- ═══════════════════ PACKET TABLE ═══════════════════ -->
+<section class="table-section">
+  <div class="table-toolbar">
+    <input type="text" id="search-box" placeholder="🔍  Filter by IP, protocol, port…" oninput="filterTable()" />
+    <label class="autoscroll-toggle">
+      <input type="checkbox" id="autoscroll" checked /> Auto-scroll
+    </label>
+  </div>
+
+  <div class="table-wrapper" id="table-wrapper">
+    <table id="packet-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Time</th>
+          <th>Source IP</th>
+          <th>Src Port</th>
+          <th>Destination IP</th>
+          <th>Dst Port</th>
+          <th>Protocol</th>
+          <th>TTL</th>
+          <th>Length</th>
+          <th>Payload</th>
+        </tr>
+      </thead>
+      <tbody id="packet-tbody">
+        <tr id="empty-row">
+          <td colspan="10" class="empty-msg">No packets yet — click ▶ Start to begin capture</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════ DETAIL PANEL ═══════════════════ -->
+<div id="detail-panel" class="detail-panel hidden">
+  <div class="detail-header">
+    <h3 id="detail-title">Packet Detail</h3>
+    <button class="detail-close" onclick="closeDetail()">✕</button>
+  </div>
+  <div class="detail-body">
+    <div class="detail-grid" id="detail-grid"></div>
+    <div class="detail-payload">
+      <div class="payload-block">
+        <label>ASCII Payload</label>
+        <pre id="detail-ascii"></pre>
+      </div>
+      <div class="payload-block">
+        <label>Hex Payload</label>
+        <pre id="detail-hex"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="detail-overlay" class="detail-overlay hidden" onclick="closeDetail()"></div>
+
+<!-- ═══════════════════ TOAST ═══════════════════ -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- ═══════════════════ DISCLAIMER ═══════════════════ -->
+<footer>
+  Built by <strong>Obaid Ur Rehman</strong>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
